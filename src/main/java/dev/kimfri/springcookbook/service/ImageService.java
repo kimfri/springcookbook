@@ -1,35 +1,45 @@
 package dev.kimfri.springcookbook.service;
 
+import dev.kimfri.springcookbook.repository.ImageRepository;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.util.Optional;
 
 @Service
 public class ImageService {
 
+  private final ImageRepository imageRepository;
+
+  public ImageService(ImageRepository imageRepository) {
+    this.imageRepository = imageRepository;
+  }
+
   public String uploadImage(MultipartFile file, String filename) throws IOException {
+    return imageRepository.upload(file, filename);
+  }
 
-    final Path uploadDir = Paths.get("target", "uploads");
-    if (file.isEmpty()) {
-      return "Filen är tom.";
+  public ResponseEntity<Resource> downloadImage(String fileName) throws IOException {
+    final Optional<Resource> optionalResource = imageRepository.downloadImage(fileName);
+    if (optionalResource.isEmpty()) {
+      return ResponseEntity.notFound().build();
     }
 
-    Files.createDirectories(uploadDir);
-
-    Path destination = uploadDir.resolve(filename).normalize();
-
-    // Säkerhetskontroll: förhindra path traversal
-    if (!destination.startsWith(uploadDir)) {
-      return "Ogiltigt filnamn.";
+    final Resource resource = optionalResource.get();
+    String contentType = imageRepository.getContentType(fileName);
+    if (contentType == null) {
+      contentType = "application/octet-stream";
     }
 
-    Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
-
-    return "Fil sparad som: " + filename;
+    return ResponseEntity.ok()
+        .contentType(MediaType.parseMediaType(contentType))
+        .header(HttpHeaders.CONTENT_DISPOSITION,
+            "attachment; filename=\"" + resource.getFilename() + "\"")
+        .body(resource);
   }
 }

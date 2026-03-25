@@ -3,9 +3,11 @@ package dev.kimfri.springcookbook.controller;
 import dev.kimfri.springcookbook.model.CookBook;
 import dev.kimfri.springcookbook.service.CookBookService;
 import dev.kimfri.springcookbook.service.ImageService;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -49,6 +51,15 @@ public class CookBookController {
     } catch (IOException e) {
       return ResponseEntity.internalServerError()
           .body("Kunde inte spara filen: " + e.getMessage());
+    }
+  }
+
+  @GetMapping("/download/{filename}")
+  public ResponseEntity<Resource> downloadFile(@PathVariable String filename) {
+    try {
+      return imageService.downloadImage(filename);
+    } catch (IOException e) {
+      return ResponseEntity.internalServerError().build();
     }
   }
 }
